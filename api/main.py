@@ -120,9 +120,17 @@ def watchlist(
     min_award: float = 0,
     competed: str | None = None,
     search: str | None = None,
+    max_rank: int | None = None,
 ):
     clauses = ['"rank" IS NOT NULL', "original_award >= :min_award"]
     params = {"min_award": min_award, "limit": limit, "offset": offset}
+
+    # How far down the list the reviewer has time to read. The count query
+    # below reuses these clauses, so the paging footer counts the capped
+    # list rather than the whole one.
+    if max_rank is not None:
+        clauses.append('"rank" <= :max_rank')
+        params["max_rank"] = max_rank
 
     if competed:
         clauses.append("extent_competed = :competed")

@@ -109,8 +109,11 @@ SHIM = """
     const minAward = parseFloat(p.get("min_award") || "0") || 0;
     const competed = p.get("competed") || "";
     const search   = (p.get("search") || "").toLowerCase();
+    // how far down the list the reviewer says they can read, set by the slider
+    const maxRank  = p.has("max_rank") ? parseInt(p.get("max_rank"), 10) : null;
 
     const hits = D.rows.filter(r => {
+      if (maxRank !== null && !(r.rank <= maxRank)) return false;
       if (!(r.original_award >= minAward)) return false;
       if (competed && r.extent_competed !== competed) return false;
       if (search) {
@@ -210,12 +213,18 @@ def verify(data):
     for c in competed:
         for min_award in (0, 50000, 5_000_000):
             for search in (None, "a", "zzzznothing"):
-                q = f"limit=50&offset=0&min_award={min_award}"
-                if c:
-                    q += f"&competed={urllib.parse.quote(c)}"
-                if search:
-                    q += f"&search={search}"
-                cases.append(q)
+                # max_rank is the slider. It is checked at both ends and in the
+                # middle, because the saved copy caps the list in its own code
+                # and a silent disagreement there is exactly what this catches.
+                for max_rank in (None, 10, 200, 500):
+                    q = f"limit=50&offset=0&min_award={min_award}"
+                    if c:
+                        q += f"&competed={urllib.parse.quote(c)}"
+                    if search:
+                        q += f"&search={search}"
+                    if max_rank is not None:
+                        q += f"&max_rank={max_rank}"
+                    cases.append(q)
 
     script = """
 const fs = require("fs");

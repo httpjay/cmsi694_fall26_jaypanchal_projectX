@@ -74,6 +74,19 @@
   .key-text    { font-size: 11px; fill: var(--ink-2); }
   .key-text.b  { fill: var(--accent); font-weight: 600; }
 
+  /* ---- how many can you actually read? (SCRUM-34) ----
+     The ranking is a prediction. This is the decision the prediction is for:
+     a reviewer has a fixed number of hours, and this says what those hours buy. */
+  .explorer { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
+  .explorer-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .explorer label { font-size: 14px; color: var(--ink); }
+  .explorer input[type=range] { width: 300px; accent-color: var(--accent); }
+  .explorer output { font-size: 15px; font-weight: 600; min-width: 132px; }
+  .explorer-say { margin: 11px 0 0; font-size: 14px; color: var(--ink-2);
+                  line-height: 1.65; max-width: 980px; }
+  .explorer-say b   { color: var(--ink); }
+  .explorer-say .hi { color: var(--accent); font-weight: 600; }
+
   main { display: grid; grid-template-columns: minmax(0,1fr) 380px; align-items: start; }
   @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
   .panel-left { padding: 20px 28px 60px; min-width: 0; }
@@ -164,8 +177,11 @@
     const minAward = parseFloat(p.get("min_award") || "0") || 0;
     const competed = p.get("competed") || "";
     const search   = (p.get("search") || "").toLowerCase();
+    // how far down the list the reviewer says they can read, set by the slider
+    const maxRank  = p.has("max_rank") ? parseInt(p.get("max_rank"), 10) : null;
 
     const hits = D.rows.filter(r => {
+      if (maxRank !== null && !(r.rank <= maxRank)) return false;
       if (!(r.original_award >= minAward)) return false;
       if (competed && r.extent_competed !== competed) return false;
       if (search) {
@@ -270,6 +286,18 @@
         </figcaption>
       </figure>
     </div>
+
+    <!-- SCRUM-34. The list above is a prediction. This is the decision it is
+         for: a reviewer has so many hours, and this says what they buy. -->
+    <div class="explorer">
+      <div class="explorer-row">
+        <label for="howmany">I have time to review</label>
+        <input type="range" id="howmany" min="10" max="500" step="10" value="200"
+               aria-describedby="explorerSay">
+        <output id="howmanyOut" for="howmany">200 contracts</output>
+      </div>
+      <p class="explorer-say" id="explorerSay"></p>
+    </div>
   </div>
 </header>
 
@@ -360,6 +388,11 @@ const niceDate = s => {
 
 let offset = 0, limit = 50, total = 0, selected = null;
 
+// How far down the list the reviewer says they can read. The slider sets it;
+// the table, the curve marker and the sentence under it all follow this one
+// number, so the page never shows two different list lengths at once.
+let CAP_K = 200;
+
 async function loadStats() {
   const s = await (await fetch("/api/summary?top_k=200")).json();
 
@@ -421,14 +454,30 @@ async function loadStats() {
 // The capture curve, drawn as plain SVG so the page stays one file
 // with nothing to download.
 // ---------------------------------------------------------------
+// Kept after the fetch so the slider can redraw at a new list length without
+// asking the server again - the curve already holds every k from 1 to 500.
+let CURVE = null;
+
 async function loadCurve() {
   // 500, not 1000. The two lines converge past about 800 contracts, so the
   // right-hand third of a wider chart is dead space that reads as "no
   // advantage" - and this is a top-200 watchlist, not a way to rank all
   // 109,000. Showing less makes the part that matters twice as large.
-  const d = await (await fetch("/api/curve?n=500")).json();
+  CURVE = await (await fetch("/api/curve?n=500")).json();
+  if (!CURVE.model.length) {
+    document.getElementById("curve").remove();
+    document.querySelector(".explorer")?.remove();
+    return;
+  }
+  drawCurve(200);
+  wireExplorer();
+}
+
+// Draw the three curves, with the "stop here" marker at K contracts.
+function drawCurve(K) {
+  const d = CURVE;
   const svg = document.getElementById("curve");
-  if (!d.model.length) { svg.remove(); return; }
+  if (!svg || !d) return;
 
   const W = 470, H = 300, L = 54, R = 14, T = 18, B = 46;
   const pw = W - L - R, ph = H - T - B;
@@ -490,13 +539,19 @@ async function loadCurve() {
   // line is so far above the other two that the gap between them is small on
   // screen whatever scale is used, so it gets written down rather than left to
   // the eye.
-  const K = 200;
   const at = (pts, k) => { const p = pts.find(q => q[0] === k); return p ? p[1] : null; };
   const mv = at(d.model, K), bv = at(d.baseline, K);
 
+  // With the marker draggable it can sit at the right-hand end, where a label
+  // drawn rightwards runs off the chart. Near the edge, write it leftwards.
+  const nearEdge = X(K) > L + pw - 64;
+  const side = (x, gap) => x + (nearEdge ? -gap : gap);
+  const anchor = nearEdge ? "end" : "start";
+
   if (K <= maxX) {
     parts.push(el("line", { x1: X(K), x2: X(K), y1: T, y2: T + ph, class: "mark-line" }));
-    parts.push(el("text", { x: X(K) + 5, y: T + 11, class: "ax-text" }, "top 200"));
+    parts.push(el("text", { x: side(X(K), 5), y: T + 11, "text-anchor": anchor,
+                            class: "ax-text" }, "top " + K.toLocaleString()));
   }
 
   if (mv !== null && bv !== null) {
@@ -507,7 +562,7 @@ async function loadCurve() {
       { x1: x - 4, x2: x + 4, y1: y, y2: y, stroke: "var(--accent)", "stroke-width": 2 })));
     const diff = mv - bv;
     parts.push(el("text",
-      { x: x + 9, y: (yM + yB) / 2 + 4, class: "key-text b" },
+      { x: side(x, 9), y: (yM + yB) / 2 + 4, "text-anchor": anchor, class: "key-text b" },
       (diff >= 0 ? "+" : "−") + "$" + (Math.abs(diff) / 1e6).toFixed(1) + "M here"));
   }
 
@@ -533,6 +588,57 @@ async function loadCurve() {
   svg.replaceChildren(...parts);
 }
 
+// SCRUM-34. A ranking answers "which contracts?". A reviewer's actual question
+// is "I have this many hours - what do they buy?". The curve already holds the
+// answer at every list length; this just lets someone ask it.
+function wireExplorer() {
+  const slider = document.getElementById("howmany");
+  const out    = document.getElementById("howmanyOut");
+  const say    = document.getElementById("explorerSay");
+  if (!slider || !out || !say || !CURVE) return;
+
+  const at = (pts, k) => { const p = pts.find(q => q[0] === k); return p ? p[1] : null; };
+
+  let tableTimer = null;
+
+  const update = (initial) => {
+    const K = +slider.value;
+    CAP_K = K;
+    out.textContent = K.toLocaleString() + " contracts";
+    drawCurve(K);
+
+    // The curve and the sentence redraw from data the page already holds, so
+    // they keep up with the drag. The table has to ask the server, so it waits
+    // until the drag stops - otherwise one drag fires a hundred queries.
+    if (!initial) {
+      clearTimeout(tableTimer);
+      tableTimer = setTimeout(() => { offset = 0; loadRows(); }, 250);
+    }
+
+    const m = at(CURVE.model, K), b = at(CURVE.baseline, K), c = at(CURVE.ceiling, K);
+    if (m === null || b === null) { say.textContent = ""; return; }
+
+    const diff = m - b;
+    // Against the ceiling at the SAME K, not the whole year: the honest question
+    // is how much of what those K slots could have found this list actually finds.
+    const share = c > 0 ? Math.round((m / c) * 100) : 0;
+
+    say.innerHTML =
+      `Reading the top <b>${K.toLocaleString()}</b> on this list would have found ` +
+      `<span class="hi">${moneyShort(m)}</span>. Checking the ` +
+      `${K.toLocaleString()} biggest awards instead would have found ` +
+      `<b>${moneyShort(b)}</b>` +
+      (diff >= 0
+        ? ` — <span class="hi">${moneyShort(diff)} less</span>.`
+        : ` — <span class="hi">${moneyShort(-diff)} more</span>, so the list is behind here.`) +
+      ` This list reaches <b>${share}%</b> of the most those ${K.toLocaleString()} ` +
+      `slots could possibly have found.`;
+  };
+
+  slider.addEventListener("input", () => update(false));
+  update(true);   // true: draw the first state without re-fetching rows the page already loaded
+}
+
 async function loadFilters() {
   const f = await (await fetch("/api/filters")).json();
   const sel = document.getElementById("competed");
@@ -546,6 +652,7 @@ async function loadFilters() {
 async function loadRows() {
   const q = new URLSearchParams({
     limit, offset,
+    max_rank: CAP_K,
     min_award: document.getElementById("minAward").value,
   });
   const c = document.getElementById("competed").value;
