@@ -1,233 +1,620 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Contract Watchlist</title>
+<title>Project X — which contracts should we review first?</title>
+<meta name="description" content="A ranked watchlist of federal contracts most likely to grow in cost
+after signing. Graduate capstone, Loyola Marymount University.">
 <style>
-  :root {
-    --bg: #f7f6f3;
-    --surface: #ffffff;
-    --line: #e2e0da;
-    --line-strong: #cbc8c0;
-    --ink: #1c1b19;
-    --ink-2: #57544e;
-    --ink-3: #8b877f;
-    --accent: #1f4e79;
-    --accent-soft: #e8eff6;
-    --guess: #6b4e8f;
-    --guess-soft: #f2eef8;
-    --actual: #9c3024;
-    --flat: #5f7a52;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--ink);
-    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-  }
-  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+/* ===================================================================
+   Project X
 
-  header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 22px 28px 0; }
-  h1 { font-size: 21px; font-weight: 600; margin: 0 0 2px; letter-spacing: -0.01em; }
-  .sub { color: var(--ink-3); font-size: 13px; }
+   One file, no downloads, no fonts from the network. The shareable copy
+   of this page has to work from a folder with no server behind it, so
+   anything it cannot carry with it does not belong here.
 
-  /* ---- the explainer: what this is, in plain words ---- */
-  .explain { display: grid; grid-template-columns: repeat(3, minmax(0,1fr));
-             gap: 26px; margin: 20px 0 0; max-width: 1150px; }
-  @media (max-width: 900px) { .explain { grid-template-columns: 1fr; gap: 14px; } }
-  .explain h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; color: var(--ink); }
-  .explain p { margin: 0; font-size: 14px; color: var(--ink-2); line-height: 1.6; }
+   Colour is used to mean something and nothing else:
+     accent  the model, and the one thing to look at
+     ink-3   the baseline - deliberately quiet, it is the thing being beaten
+     hatch   the ceiling - a limit, not a method anyone could use
+   =================================================================== */
 
-  /* ---- does it work: three sentences, not three jargon tiles ---- */
-  .result { margin: 22px 0 0; padding: 18px 0 20px; border-top: 1px solid var(--line); max-width: 1150px; }
-  .result > .section-head { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
-  .row3 { display: grid; grid-template-columns: 1fr; gap: 10px; }
-  .claim { display: grid; grid-template-columns: 1fr 170px 130px; gap: 14px;
-           align-items: center; font-size: 14px; }
-  @media (max-width: 760px) { .claim { grid-template-columns: 1fr; gap: 3px; } }
-  .claim .amount { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; text-align: right; }
-  @media (max-width: 760px) { .claim .amount { text-align: left; } }
-  .claim.best .amount { color: var(--accent); }
-  .claim .track { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; }
-  .claim .track > i { display: block; height: 100%; background: var(--ink-3); }
-  .claim.best .track > i { background: var(--accent); }
-  .verdict { margin-top: 14px; font-size: 14px; color: var(--ink-2); }
-  .verdict b { color: var(--ink); }
-  .caveat { display: block; margin-top: 9px; padding-left: 11px;
-            border-left: 3px solid var(--line-strong); color: var(--ink-2); font-size: 13px; }
+:root {
+  --ink:        #16212E;
+  --ink-2:      #5A6673;
+  --ink-3:      #8A95A1;
+  --surface:    #FFFFFF;
+  --surface-2:  #F6F7F9;
+  --surface-3:  #EDEFF2;
+  --line:       #DFE3E8;
+  --line-strong:#B9C0C9;
+  --accent:     #1F5FBF;
+  --accent-ink: #164A99;
+  --accent-bg:  #EAF1FC;
+  --guess:      #B4543A;
+  --guess-bg:   #FBEFEB;
+  --good:       #176F50;
+  --radius:     8px;
+  --page:       1180px;
+}
 
-  /* ---- the capture curve ---- */
-  .result-grid { display: grid; grid-template-columns: minmax(0,1fr) 470px; gap: 34px; align-items: start; }
-  @media (max-width: 1180px) { .result-grid { grid-template-columns: 1fr; gap: 20px; } }
-  figure.chart { margin: 0; }
-  figure.chart svg { width: 100%; height: auto; display: block; }
-  figure.chart figcaption { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
-  .ax-line  { stroke: var(--line); stroke-width: 1; }
-  .ax-text  { font-size: 10px; fill: var(--ink-3); }
-  .ln-model    { fill: none; stroke: var(--accent); stroke-width: 2.4; }
-  .ln-baseline { fill: none; stroke: var(--ink-3); stroke-width: 1.6; }
-  .ln-ceiling  { fill: none; stroke: var(--line-strong); stroke-width: 1.4; stroke-dasharray: 4 3; }
-  .gain-area   { fill: var(--accent); opacity: .13; }
-  .mark-line   { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
-  .key-text    { font-size: 11px; fill: var(--ink-2); }
-  .key-text.b  { fill: var(--accent); font-weight: 600; }
+* { box-sizing: border-box; }
 
-  /* ---- how many can you actually read? (SCRUM-34) ----
-     The ranking is a prediction. This is the decision the prediction is for:
-     a reviewer has a fixed number of hours, and this says what those hours buy. */
-  .explorer { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line); }
-  .explorer-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .explorer label { font-size: 14px; color: var(--ink); }
-  .explorer input[type=range] { width: 300px; accent-color: var(--accent); }
-  .explorer output { font-size: 15px; font-weight: 600; min-width: 132px; }
-  .explorer-say { margin: 11px 0 0; font-size: 14px; color: var(--ink-2);
-                  line-height: 1.65; max-width: 980px; }
-  .explorer-say b   { color: var(--ink); }
-  .explorer-say .hi { color: var(--accent); font-weight: 600; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
-  main { display: grid; grid-template-columns: minmax(0,1fr) 380px; align-items: start; }
-  @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
-  .panel-left { padding: 20px 28px 60px; min-width: 0; }
-  .panel-right { border-left: 1px solid var(--line); background: var(--surface);
-                 padding: 20px 22px 60px; min-height: calc(100vh - 160px); }
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+        "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
 
-  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-  input, select { font: inherit; padding: 7px 10px; border: 1px solid var(--line-strong);
-                  border-radius: 6px; background: var(--surface); color: var(--ink); }
-  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
-  input[type=search] { min-width: 230px; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-variant-numeric: tabular-nums; }
 
-  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
-  table { width: 100%; border-collapse: collapse; }
-  thead th { font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 7px 12px;
-             background: #fbfaf8; white-space: nowrap; text-align: left; }
-  thead tr.groups th { text-transform: uppercase; letter-spacing: .07em; padding-top: 10px;
-                       border-bottom: 1px solid var(--line); text-align: center; }
-  thead tr.groups th.g-guess  { background: var(--guess-soft); color: var(--guess); }
-  thead tr.groups th.g-actual { background: #fbf2f1; color: var(--actual); }
-  thead tr.cols th { border-bottom: 1px solid var(--line); font-weight: 500; }
-  thead tr.cols th.num { text-align: right; }
-  td { padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
-  tbody tr { cursor: pointer; }
-  tbody tr:hover { background: #fbfaf8; }
-  tbody tr.selected { background: var(--accent-soft); }
-  td.num { text-align: right; }
-  td.guess  { background: #faf8fd; color: var(--guess); }
-  td.actual { background: #fdfaf9; }
-  tbody tr:hover td.guess, tbody tr:hover td.actual,
-  tbody tr.selected td.guess, tbody tr.selected td.actual { background: transparent; }
-  .rank { color: var(--ink-3); font-size: 13px; }
-  .who { max-width: 290px; }
-  .company { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .company.unknown { color: var(--ink-3); font-weight: 400; font-style: italic; }
-  .key { font-size: 11px; color: var(--ink-3); max-width: 290px; overflow: hidden;
-         text-overflow: ellipsis; white-space: nowrap; }
-  .siblings { font-size: 11px; color: var(--guess); margin-top: 2px; }
-  .grew { color: var(--actual); font-weight: 600; }
-  .nogrew { color: var(--ink-3); }
-  .running { color: var(--ink-2); font-weight: 600; }
+h1, h2, h3 { line-height: 1.25; margin: 0; letter-spacing: -0.01em; }
+p { margin: 0 0 14px; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, summary:focus-visible, tr:focus-visible {
+  outline: 3px solid var(--accent); outline-offset: 2px;
+}
 
-  .footnote { font-size: 13px; color: var(--ink-2); margin-top: 12px; max-width: 760px; }
-  .footnote b { color: var(--ink); }
+.wrap { max-width: var(--page); margin: 0 auto; padding: 0 24px; }
 
-  .pager { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
-  button { font: inherit; padding: 6px 12px; border: 1px solid var(--line-strong);
-           background: var(--surface); border-radius: 6px; cursor: pointer; color: var(--ink); }
-  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-  button:disabled { opacity: .4; cursor: default; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+           overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 12px; top: 10px; z-index: 100; background: var(--surface);
+              padding: 10px 14px; border: 2px solid var(--accent);
+              border-radius: var(--radius); }
 
-  .detail h2 { font-size: 16px; margin: 0 0 3px; font-weight: 600; }
-  .detail .key-full { font-size: 11px; color: var(--ink-3); word-break: break-all; margin-bottom: 16px; }
-  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0;
-        border-bottom: 1px solid var(--line); font-size: 13px; }
-  .kv dt { color: var(--ink-2); }
-  .kv dd { margin: 0; text-align: right; font-weight: 500; }
-  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: .07em;
-                   color: var(--ink-3); margin: 22px 0 8px; }
-  .section-label.guess  { color: var(--guess); }
-  .section-label.actual { color: var(--actual); }
-  .callout { background: var(--accent-soft); border-radius: 7px; padding: 12px 14px;
-             font-size: 13px; color: #163a59; line-height: 1.55; }
-  .plainnote { font-size: 12px; color: var(--ink-2); margin-top: 8px; line-height: 1.55; }
+/* ---- top bar ---- */
+.topbar { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.94);
+          backdrop-filter: saturate(160%) blur(8px);
+          border-bottom: 1px solid var(--line); }
+.topbar .wrap { display: flex; align-items: center; gap: 22px;
+                min-height: 60px; flex-wrap: wrap; }
+.brand { font-weight: 700; font-size: 15px; letter-spacing: -0.01em;
+         white-space: nowrap; }
+.brand span { font-weight: 400; color: var(--ink-2); }
+.topbar nav { display: flex; gap: 4px; flex-wrap: wrap; margin-left: auto; }
+.topbar nav a { color: var(--ink-2); text-decoration: none; font-size: 14px;
+                padding: 7px 11px; border-radius: 6px; }
+.topbar nav a:hover { background: var(--surface-3); color: var(--ink); }
 
-  ul.reasons { list-style: none; margin: 0; padding: 0; }
-  ul.reasons li { padding: 9px 0 9px 12px; border-bottom: 1px solid var(--line);
-                  border-left: 3px solid var(--line-strong); }
-  ul.reasons li.up   { border-left-color: var(--guess); }
-  ul.reasons li.down { border-left-color: var(--line-strong); }
-  .r-what { font-size: 13px; }
-  .r-eff  { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
-  ul.reasons li.up .r-eff { color: var(--guess); }
-  .empty { color: var(--ink-3); font-size: 14px; padding: 40px 0; text-align: center; }
+/* ---- generic section ---- */
+section { padding: 52px 0; border-top: 1px solid var(--line); }
+section:first-of-type { border-top: 0; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .09em;
+           text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; }
+h2.sec { font-size: clamp(21px, 2.4vw, 27px); margin-bottom: 10px; }
+.lede { font-size: 17px; color: var(--ink-2); max-width: 70ch; }
+.narrow { max-width: 74ch; }
+
+/* ---- hero ---- */
+.hero { padding: 58px 0 46px; }
+.hero h1 { font-size: clamp(28px, 4.6vw, 46px); max-width: 19ch; }
+.hero .lede { font-size: 19px; margin-top: 16px; max-width: 62ch; }
+.cta { display: flex; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 12px 20px; border-radius: var(--radius);
+       font-size: 15px; font-weight: 600; text-decoration: none; border: 1px solid transparent; }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.primary:hover { background: var(--accent-ink); }
+.btn.ghost { border-color: var(--line-strong); color: var(--ink); }
+.btn.ghost:hover { background: var(--surface-2); }
+
+.ribbon { margin-top: 26px; padding: 11px 15px; border-radius: var(--radius);
+          background: var(--surface-2); border: 1px solid var(--line);
+          font-size: 14px; color: var(--ink-2); max-width: 78ch; }
+
+/* ---- metric cards ---- */
+.metrics { display: grid; gap: 14px; margin-top: 32px;
+           grid-template-columns: repeat(auto-fit, minmax(214px, 1fr)); }
+.metric { border: 1px solid var(--line); border-radius: var(--radius);
+          padding: 16px 17px; background: var(--surface); }
+.metric .v { font-size: 26px; font-weight: 700; letter-spacing: -0.02em;
+             font-variant-numeric: tabular-nums; }
+.metric .k { font-size: 13px; font-weight: 600; margin-top: 3px; }
+.metric .d { font-size: 13px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
+.metric.lead { background: var(--accent-bg); border-color: #C6DAF6; }
+.metric.lead .v { color: var(--accent-ink); }
+
+/* ---- the worked example ---- */
+.example { display: grid; gap: 18px; margin-top: 8px;
+           grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; }
+.exbox { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.exbox .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em;
+              text-transform: uppercase; color: var(--guess); margin-bottom: 10px; }
+.bars-ex { margin: 12px 0 0; }
+.bar-ex { margin-bottom: 11px; }
+.bar-ex .lbl { font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
+.bar-ex .bar { height: 15px; border-radius: 3px; background: var(--line-strong); }
+.bar-ex .bar.more { background: var(--guess); }
+.bar-ex .amt { font-size: 14px; font-weight: 600; margin-top: 4px; }
+.ask { margin-top: 16px; font-size: 16px; font-weight: 600; }
+
+/* ---- the four steps ---- */
+.steps { display: grid; gap: 14px; margin-top: 22px;
+         grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.step { border: 1px solid var(--line); border-radius: var(--radius); padding: 17px; }
+.step .n { width: 25px; height: 25px; border-radius: 50%; background: var(--accent);
+           color: #fff; font-size: 13px; font-weight: 700;
+           display: grid; place-items: center; margin-bottom: 11px; }
+.step h3 { font-size: 15px; margin-bottom: 6px; }
+.step p { font-size: 14px; color: var(--ink-2); margin: 0; }
+details.more { margin-top: 11px; }
+details.more summary { font-size: 13px; color: var(--accent); cursor: pointer;
+                       font-weight: 600; }
+details.more .body { font-size: 13px; color: var(--ink-2); margin-top: 9px;
+                     line-height: 1.6; }
+details.more .body code { background: var(--surface-3); padding: 1px 5px;
+                          border-radius: 4px; font-size: 12px; }
+
+/* ---- plain comparison (the headline result) ---- */
+.compare { margin-top: 22px; max-width: 760px; }
+.crow { margin-bottom: 17px; }
+.crow .top { display: flex; justify-content: space-between; align-items: baseline;
+             gap: 14px; margin-bottom: 5px; }
+.crow .name { font-size: 14px; font-weight: 600; }
+.crow .name small { display: block; font-weight: 400; color: var(--ink-2);
+                    font-size: 12.5px; margin-top: 1px; }
+.crow .val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums;
+             white-space: nowrap; }
+.crow .track { height: 22px; background: var(--surface-3); border-radius: 4px;
+               overflow: hidden; }
+.crow .track i { display: block; height: 100%; background: var(--line-strong); }
+.crow.model .track i { background: var(--accent); }
+.crow.model .val { color: var(--accent-ink); }
+/* the ceiling is not a method anyone could run - drawn as a limit */
+.crow.limit .track i {
+  background: repeating-linear-gradient(135deg, var(--surface-3) 0 7px,
+              var(--line) 7px 14px);
+}
+.crow.limit .val, .crow.limit .name { color: var(--ink-2); }
+.verdict { margin-top: 8px; padding: 15px 17px; border-radius: var(--radius);
+           background: var(--accent-bg); border: 1px solid #C6DAF6;
+           font-size: 15px; max-width: 760px; }
+.verdict b { color: var(--accent-ink); }
+
+.caveat { display: block; margin-top: 11px; padding-top: 11px;
+          border-top: 1px solid #C6DAF6; font-size: 13.5px; color: var(--ink-2); }
+
+/* ---- the curve ---- */
+figure.chart { margin: 0; }
+figure.chart svg { width: 100%; height: auto; display: block; }
+.ax-line  { stroke: var(--line); stroke-width: 1; }
+.ax-text  { font-size: 10.5px; fill: var(--ink-3);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.gain-area{ fill: var(--accent); opacity: .11; }
+.ln-model   { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.ln-baseline{ fill: none; stroke: var(--line-strong); stroke-width: 2; }
+.ln-ceiling { fill: none; stroke: var(--ink-3); stroke-width: 1.6;
+              stroke-dasharray: 5 4; }
+.mark-line{ stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; }
+.key-text { font-size: 11px; fill: var(--ink-2); }
+.key-text.b { fill: var(--accent-ink); font-weight: 700; }
+
+.split { display: grid; gap: 30px; grid-template-columns: 1fr 1fr; align-items: start; }
+@media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+
+/* ---- review budget simulator ---- */
+.sim { margin-top: 26px; border: 1px solid var(--line); border-radius: var(--radius);
+       padding: 20px; background: var(--surface-2); }
+.sim h3 { font-size: 17px; margin-bottom: 4px; }
+.sim .hint { font-size: 13.5px; color: var(--ink-2); margin-bottom: 15px; }
+.sim-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.sim input[type=range] { flex: 1 1 260px; min-width: 180px; accent-color: var(--accent); }
+.sim output { font-size: 19px; font-weight: 700; min-width: 148px;
+              font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+.sim-out { display: grid; gap: 12px; margin-top: 18px;
+           grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); }
+.simcell { background: var(--surface); border: 1px solid var(--line);
+           border-radius: 6px; padding: 12px 13px; }
+.simcell .v { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.simcell .k { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; line-height: 1.45; }
+.simcell.lead .v { color: var(--accent-ink); }
+.sim-say { margin: 15px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.65; }
+
+/* ---- cross-agency ---- */
+table.plain { border-collapse: collapse; width: 100%; max-width: 660px;
+              margin-top: 15px; font-size: 14px; }
+table.plain th, table.plain td { text-align: left; padding: 9px 14px 9px 0;
+                                 border-bottom: 1px solid var(--line); }
+table.plain th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+                 color: var(--ink-3); font-weight: 700; }
+table.plain td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.plain tr.mine td { font-weight: 700; color: var(--accent-ink); }
+table.plain tr.limit td { color: var(--ink-2); }
+
+.reading { margin-top: 16px; padding: 14px 16px; border-left: 3px solid var(--line-strong);
+           background: var(--surface-2); font-size: 14px; color: var(--ink-2);
+           max-width: 74ch; }
+.reading b.tag { display: block; font-size: 11px; letter-spacing: .08em;
+                 text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+
+/* ---- explorer ---- */
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.toolbar input, .toolbar select {
+  font: inherit; font-size: 14px; padding: 9px 11px; border: 1px solid var(--line-strong);
+  border-radius: 6px; background: var(--surface); color: var(--ink); }
+.toolbar input { flex: 1 1 250px; min-width: 170px; }
+
+.tablehint { margin: 14px 0 9px; font-size: 13.5px; color: var(--ink-2); }
+
+/* The table carries six columns and the detail panel is dense, so they only
+   sit side by side when there is genuinely room for both. Below that the
+   panel drops underneath and the table takes the full width. */
+.explore-grid { display: grid; gap: 24px; grid-template-columns: 1.85fr 1fr;
+                align-items: start; margin-top: 4px; }
+/* A grid item defaults to min-width:auto, so the wide table pushes its own
+   column past the screen instead of scrolling inside .table-wrap. */
+.explore-grid > *, .split > * { min-width: 0; }
+@media (max-width: 1240px) { .explore-grid { grid-template-columns: 1fr; } }
+
+.table-wrap { border: 1px solid var(--line); border-radius: var(--radius);
+              overflow-x: auto; }
+table.rows { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 580px; }
+table.rows thead th { position: sticky; top: 0; background: var(--surface-2);
+  text-align: left; padding: 10px 11px; font-size: 11.5px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2);
+  border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.rows thead th.num { text-align: right; }
+table.rows tbody td { padding: 10px 11px; border-bottom: 1px solid var(--line);
+                      vertical-align: top; }
+table.rows tbody tr { cursor: pointer; }
+table.rows tbody tr:hover { background: var(--surface-2); }
+table.rows tbody tr.selected { background: var(--accent-bg); }
+td.rank { color: var(--ink-3); font-size: 12.5px; width: 40px; }
+td.num  { text-align: right; white-space: nowrap; width: 1%; }
+/* without a floor the company column gives all its width to the numbers and
+   every name wraps one word per line */
+td.who, th.who { min-width: 180px; }
+table.rows thead th.num, table.rows tbody td.num { padding-left: 7px; padding-right: 9px; }
+.company { font-weight: 600; }
+.company.unknown { font-weight: 400; color: var(--ink-3); font-style: italic; }
+.key-short { font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.siblings { font-size: 11.5px; color: var(--guess); margin-top: 3px; }
+.pred { color: var(--guess); }
+.muted { color: var(--ink-3); }
+.deob { color: var(--ink-2); }
+td.empty { text-align: center; color: var(--ink-2); padding: 30px 12px; font-style: italic; }
+
+.pager { display: flex; align-items: center; gap: 12px; margin-top: 12px;
+         font-size: 13.5px; color: var(--ink-2); }
+.pager button { font: inherit; font-size: 13.5px; padding: 7px 13px;
+                border: 1px solid var(--line-strong); background: var(--surface);
+                border-radius: 6px; cursor: pointer; }
+.pager button:disabled { opacity: .4; cursor: default; }
+
+/* ---- detail panel ---- */
+.detail-host { position: sticky; top: 76px; }
+.detail { border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.detail h3 { font-size: 17px; }
+.detail .who-sub { font-size: 13px; color: var(--ink-2); margin: 3px 0 10px; }
+.key-full { font-size: 11.5px; color: var(--ink-3); word-break: break-all;
+            padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.placeholder { border: 1px dashed var(--line-strong); border-radius: var(--radius);
+               padding: 34px 22px; text-align: center; color: var(--ink-2);
+               font-size: 14px; }
+.band { margin: 14px 0 0; padding: 12px 14px; border-radius: 6px; font-size: 14px; }
+.band.known { background: var(--surface-2); border: 1px solid var(--line); }
+.band.pred  { background: var(--guess-bg); border: 1px solid #F0D6CC; }
+.band.after { background: var(--surface-2); border: 1px solid var(--line); }
+.band-title { font-size: 11px; font-weight: 700; letter-spacing: .07em;
+              text-transform: uppercase; margin-bottom: 9px; }
+.band.known .band-title { color: var(--ink-3); }
+.band.pred  .band-title { color: var(--guess); }
+.band.after .band-title { color: var(--ink-3); }
+.kv { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0;
+      font-size: 13.5px; border-bottom: 1px solid rgba(0,0,0,.05); }
+.kv:last-child { border-bottom: 0; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; text-align: right; font-weight: 600; }
+.plainnote { font-size: 12.5px; color: var(--ink-2); margin: 10px 0 0; line-height: 1.55; }
+ul.reasons { list-style: none; margin: 10px 0 0; padding: 0; }
+ul.reasons li { padding: 8px 0 8px 11px; border-left: 3px solid var(--line);
+                margin-bottom: 7px; }
+ul.reasons li.up { border-left-color: var(--guess); }
+ul.reasons li.down { border-left-color: var(--line-strong); }
+.r-what { font-size: 13.5px; }
+.r-eff { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+
+/* ---- methodology ---- */
+.cards { display: grid; gap: 14px; margin-top: 20px;
+         grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); }
+.card { border: 1px solid var(--line); border-radius: var(--radius); padding: 17px; }
+.card h3 { font-size: 15px; margin-bottom: 8px; }
+.card ul { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); }
+.card li { margin-bottom: 6px; }
+.limits { border-left: 3px solid var(--guess); background: var(--guess-bg);
+          padding: 16px 18px; border-radius: 0 var(--radius) var(--radius) 0;
+          margin-top: 22px; max-width: 78ch; }
+.limits h3 { font-size: 15px; margin-bottom: 9px; }
+.limits ul { margin: 0; padding-left: 18px; font-size: 14px; }
+.limits li { margin-bottom: 7px; }
+
+footer.site { border-top: 1px solid var(--line); padding: 26px 0 50px;
+              font-size: 13.5px; color: var(--ink-2); }
+footer.site .links { margin-top: 8px; display: flex; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 600px) {
+  .wrap { padding: 0 16px; }
+  section { padding: 38px 0; }
+  .topbar nav { margin-left: 0; width: 100%; overflow-x: auto; padding-bottom: 6px; }
+  .detail-host { position: static; }
+}
 </style>
 </head>
 <body>
 
-<header>
-  <h1>Contract watchlist</h1>
-  <div class="sub">Department of Veterans Affairs &middot; contracts signed between October 2017 and September 2018</div>
+<a class="skip" href="#explore">Skip to the contract list</a>
 
-  <div class="explain">
-    <div>
-      <h3>The problem</h3>
-      <p>The government signs a contract at one price. Many end up costing more, because
-      work gets added after signing. That extra spending is public record — but there were
-      <b id="nContracts">—</b> contracts in this one year, and nobody has time to read them all.</p>
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand">Project&nbsp;X <span>· federal contract watchlist</span></div>
+    <nav aria-label="Sections of this page">
+      <a href="#overview">Overview</a>
+      <a href="#problem">The problem</a>
+      <a href="#how">How it works</a>
+      <a href="#results">Results</a>
+      <a href="#explore">Explore contracts</a>
+      <a href="#methods">Methodology</a>
+    </nav>
+  </div>
+</div>
+
+<main>
+
+<!-- ================= OVERVIEW ================= -->
+<section id="overview" class="hero">
+  <div class="wrap">
+    <h1>Which government contracts should we review first?</h1>
+    <p class="lede">Government contracts often cost more after they are signed.
+    Project&nbsp;X scores every contract on the day it is signed and puts the ones
+    most likely to grow at the top, so a reviewer with limited time knows where
+    to start.</p>
+
+    <div class="cta">
+      <a class="btn primary" href="#explore">Explore contracts</a>
+      <a class="btn ghost" href="#how">See how it works</a>
     </div>
-    <div>
-      <h3>What this list is</h3>
-      <p>Every contract is scored on the day it was signed, using only what was known that
-      day. The ones most likely to cost more are put at the top. A reviewer reads 200
-      instead of all of them.</p>
+
+    <div class="metrics" id="metrics">
+      <div class="metric"><div class="v">—</div><div class="k">Loading</div></div>
     </div>
-    <div>
-      <h3>How to use it</h3>
-      <p>Start at the top and work down. A contract near the top is one worth a closer
-      look — not one that has done anything wrong. Most contracts grow for good reasons.</p>
+
+    <p class="ribbon"><b>This is a historical research demonstration.</b>
+    It uses contracts from the Department of Veterans Affairs signed between
+    October 2017 and September 2018, a year that is over. It is not connected to
+    live government data, and nothing here is an investigation or an accusation.
+    Contracts grow in cost for ordinary reasons most of the time.</p>
+  </div>
+</section>
+
+<!-- ================= THE PROBLEM ================= -->
+<section id="problem">
+  <div class="wrap">
+    <div class="eyebrow">The problem</div>
+    <h2 class="sec">A contract is signed at one price and ends at another</h2>
+    <p class="lede narrow">Work gets added after signing. The price goes up. That is
+    normal, it is public record — and almost nobody checks it, because there is far
+    too much of it to read.</p>
+
+    <div class="example">
+      <div class="exbox">
+        <div class="tag">A made-up example</div>
+        <div class="bars-ex">
+          <div class="bar-ex">
+            <div class="lbl">Signed for</div>
+            <div class="bar" style="width:66%"></div>
+            <div class="amt">$100</div>
+          </div>
+          <div class="bar-ex">
+            <div class="lbl">Cost by the end of the first year</div>
+            <div class="bar more" style="width:100%"></div>
+            <div class="amt">$150</div>
+          </div>
+        </div>
+        <p class="plainnote">This contract grew by $50. These figures are invented to
+        show the idea — they are not a result from the research.</p>
+      </div>
+
+      <div class="exbox">
+        <div class="tag">The real scale</div>
+        <p>In one year, at one agency, there were
+        <b id="nContracts">109,216</b> contracts.</p>
+        <p>A reviewer might have time for two hundred of them.</p>
+        <p class="ask">So which two hundred?</p>
+        <p class="plainnote">That question is the whole project.</p>
+      </div>
     </div>
   </div>
+</section>
 
-  <div class="result">
-    <div class="section-head">Does it work? Three ways of choosing 200 contracts to review, tested on a year the model never saw.</div>
-    <div class="result-grid">
+<!-- ================= HOW IT WORKS ================= -->
+<section id="how">
+  <div class="wrap">
+    <div class="eyebrow">How it works</div>
+    <h2 class="sec">Four steps, start to finish</h2>
+    <p class="lede narrow">You do not need to know what machine learning is to follow
+    this. Each step opens up if you want the technical version.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="n" aria-hidden="true">1</div>
+        <h3>Start with public records</h3>
+        <p>Every federal contract and every change to it is published. The records
+        are downloaded and rebuilt into whole contracts.</p>
+        <details class="more">
+          <summary>Technical detail</summary>
+          <div class="body">USAspending.gov Award Data Archive, file D1 (contract
+          transactions), three fiscal years. One contract is the base award
+          (<code>action_type_code IS NULL</code>) plus every later modification,
+          grouped by contract key in PostgreSQL.</div>
+        </details>
+      </div>
+
+      <div class="step">
+        <div class="n" aria-hidden="true">2</div>
+        <h3>Measure what actually happened</h3>
+        <p>For each contract, add up the unplanned extra work in its first twelve
+        months. Planned options do not count — those were agreed up front.</p>
+        <details class="more">
+          <summary>Technical detail</summary>
+          <div class="body">Action types <code>B</code>, <code>D</code>,
+          <code>A</code> and <code>L</code> within twelve months of the award date.
+          Exercised options (<code>G</code>) and funding-only actions
+          (<code>C</code>) are excluded. A fixed twelve-month window makes old and
+          new contracts comparable. Contracts signed after 30 September 2018 have no
+          full window and are dropped.</div>
+        </details>
+      </div>
+
+      <div class="step">
+        <div class="n" aria-hidden="true">3</div>
+        <h3>Learn from one year, then predict the next</h3>
+        <p>The model studies contracts from an earlier year, using only what was
+        knowable on signing day. Then it scores a later year it has never seen.</p>
+        <details class="more">
+          <summary>Technical detail</summary>
+          <div class="body">Trained on fiscal 2017, tested on fiscal 2018 — a split by
+          time, not at random, so nothing from the future leaks backwards. Nine
+          features, all read from the original award row. Two gradient-boosted models
+          combined: the chance of growing, multiplied by the size if it grows.</div>
+        </details>
+      </div>
+
+      <div class="step">
+        <div class="n" aria-hidden="true">4</div>
+        <h3>Hand a person a short list</h3>
+        <p>Contracts are sorted by expected extra cost. A reviewer reads the top of
+        the list instead of all of it, and can see why each one is there.</p>
+        <details class="more">
+          <summary>Technical detail</summary>
+          <div class="body">The ranking is served from PostgreSQL through FastAPI.
+          Each contract carries the three factors that moved its score the most,
+          taken from TreeSHAP inside the model and reported as a share of total
+          movement.</div>
+        </details>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTS ================= -->
+<section id="results">
+  <div class="wrap">
+    <div class="eyebrow">Results</div>
+    <h2 class="sec">Same amount of reading. More growth found.</h2>
+    <p class="lede narrow">Three ways to pick two hundred contracts out of the test
+    year, each scored against what really happened afterwards.</p>
+
+    <div class="compare" id="compare"><p class="muted">Loading…</p></div>
+    <div class="verdict" id="verdict"></div>
+
+    <div class="split" style="margin-top:34px">
       <div>
-        <div class="row3" id="claims"><span class="sub">Loading…</span></div>
-        <div class="verdict" id="verdict"></div>
+        <h3 style="font-size:16px;margin-bottom:6px">Reading further down the list</h3>
+        <p style="font-size:14px;color:var(--ink-2)">The line climbs steeply at first
+        and then flattens. That flattening is the point: most of the growth worth
+        finding sits near the top, so a short list captures most of the benefit.</p>
+        <p class="plainnote">The dashed line is what a perfect ranking would have
+        found. Nobody can produce it without knowing the future — it marks the limit,
+        not a method you could use.</p>
       </div>
       <figure class="chart">
         <svg id="curve" viewBox="0 0 470 300" role="img"
-             aria-label="Money found against how far down the list a reviewer reads"></svg>
-        <figcaption>
-          Read along the bottom: how many contracts a reviewer checks. Read up the
-          side: how much real extra spending they would have found by stopping there.
-          The shaded band is what this list finds over and above simply checking the
-          biggest contracts.
-        </figcaption>
+             aria-label="Growth found against how many contracts are read, for three
+             ways of ordering the contracts"></svg>
       </figure>
     </div>
 
-    <!-- SCRUM-34. The list above is a prediction. This is the decision it is
-         for: a reviewer has so many hours, and this says what they buy. -->
-    <div class="explorer">
-      <div class="explorer-row">
-        <label for="howmany">I have time to review</label>
+    <!-- ---- review budget simulator ---- -->
+    <div class="sim">
+      <h3>How many contracts do you have time to review?</h3>
+      <p class="hint">Move the slider. Every figure below, the chart above and the
+      contract list further down all follow it.</p>
+      <div class="sim-row">
+        <label for="howmany" style="font-size:14px">I can review</label>
         <input type="range" id="howmany" min="10" max="500" step="10" value="200"
-               aria-describedby="explorerSay">
+               aria-describedby="simSay">
         <output id="howmanyOut" for="howmany">200 contracts</output>
       </div>
-      <p class="explorer-say" id="explorerSay"></p>
+      <div class="sim-out" id="simOut"></div>
+      <p class="sim-say" id="simSay"></p>
+    </div>
+
+    <!-- ---- cross-agency ---- -->
+    <h3 style="font-size:18px;margin:42px 0 6px">Can it work at a different agency?</h3>
+    <p class="lede narrow">The model learned from veterans' hospitals. The same
+    pipeline was then run, unchanged, on the Department of Agriculture — farms, not
+    hospitals. The hospital model was never shown a single Agriculture contract.</p>
+
+    <table class="plain">
+      <caption class="sr-only">Growth found by choosing 200 Agriculture contracts five
+      different ways</caption>
+      <thead>
+        <tr><th scope="col">Choosing 200 Agriculture contracts by</th>
+            <th scope="col" class="num">Grew</th>
+            <th scope="col" class="num">Growth found</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Picking at random</td><td class="num">10</td><td class="num">$0.2M</td></tr>
+        <tr><td>Biggest award first</td><td class="num">14</td><td class="num">$11.2M</td></tr>
+        <tr class="mine"><td>The hospital-trained model</td>
+            <td class="num">47</td><td class="num">$18.2M</td></tr>
+        <tr><td>A model retrained on Agriculture</td>
+            <td class="num">63</td><td class="num">$20.7M</td></tr>
+        <tr class="limit"><td>Perfect knowledge (the limit)</td>
+            <td class="num">200</td><td class="num">$125.1M</td></tr>
+      </tbody>
+    </table>
+
+    <p class="plainnote" style="margin-top:12px;max-width:74ch">Agriculture's test year
+    holds <b>$123.6M</b> of growth counted net — that is, after subtracting money taken
+    back off contracts. Counting only contracts that grew, the figure is
+    <b>$145.4M</b>. That is why the best 200 contracts ($125.1M) can add up to more
+    than the net total: the net figure includes the subtractions and the top 200 does
+    not.</p>
+
+    <div class="reading">
+      <b class="tag">What was measured</b>
+      Trained on one agency and run on another, the model found $7.1M more growth than
+      ordering by contract size, and reached 88% of what a model retrained on
+      Agriculture's own data managed. 62% of these contracts use an industry code that
+      appears anywhere in the hospital data.
+    </div>
+    <div class="reading">
+      <b class="tag">One reading of it — not a result</b>
+      The limited overlap in industry codes suggests the model is not simply
+      recognising industries it has already seen. What it is using instead was not
+      tested, so that remains a hypothesis. This experiment was run <b>once</b>,
+      against five runs for the figures higher up this page, and a single run cannot
+      carry a general claim about other agencies.
     </div>
   </div>
-</header>
+</section>
 
-<main>
-  <section class="panel-left">
-    <div class="controls">
-      <input type="search" id="search" placeholder="Search company or contract…">
-      <select id="competed"><option value="">Any kind of competition</option></select>
-      <select id="minAward">
+<!-- ================= EXPLORE ================= -->
+<section id="explore">
+  <div class="wrap">
+    <div class="eyebrow">Explore contracts</div>
+    <h2 class="sec">The watchlist</h2>
+    <p class="lede narrow">Ranked by how much extra cost the model expected on signing
+    day. The length of this list follows the slider above.</p>
+
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search by company or contract number"
+             aria-label="Search by company or contract number">
+      <select id="competed" aria-label="Kind of competition">
+        <option value="">Any kind of competition</option>
+      </select>
+      <select id="minAward" aria-label="Smallest contract size">
         <option value="0">Any contract size</option>
         <option value="100000">$100,000 and above</option>
         <option value="1000000">$1 million and above</option>
@@ -235,70 +622,158 @@
       </select>
     </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr class="groups">
-            <th colspan="3"></th>
-            <th colspan="1" class="g-guess">What the model guessed on signing day</th>
-            <th colspan="2" class="g-actual">What actually happened afterwards</th>
-          </tr>
-          <tr class="cols">
-            <th>#</th>
-            <th>Company and contract number</th>
-            <th class="num">Signed for</th>
-            <th class="num">Extra cost expected</th>
-            <th class="num">Extra cost</th>
-            <th class="num">Money found so far</th>
-          </tr>
-        </thead>
-        <tbody id="tbody"></tbody>
-      </table>
+    <p class="tablehint">Click any contract to see <b>why it is ranked where it
+    is</b> — the three things that moved its score the most.</p>
+
+    <div class="explore-grid">
+      <div>
+        <div class="table-wrap">
+          <table class="rows">
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col" class="who">Company</th>
+                <th scope="col" class="num">Signed for</th>
+                <th scope="col" class="num">Predicted on<br>signing day</th>
+                <th scope="col" class="num">What actually<br>happened</th>
+                <th scope="col" class="num">Growth found<br>by this point</th>
+              </tr>
+            </thead>
+            <tbody id="tbody">
+              <tr><td colspan="6" class="empty">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <button id="prev" type="button">Previous</button>
+          <button id="next" type="button">Next</button>
+          <span id="pageinfo"></span>
+        </div>
+        <p class="plainnote" style="max-width:74ch">
+          <b>Growth found by this point</b> adds up the real growth a reviewer would
+          have met reading from the top of the list down to that row. It is money that
+          was already spent. It is not money saved, recovered, or prevented.
+        </p>
+      </div>
+
+      <div class="detail-host" id="detail">
+        <div class="placeholder">Select a contract to see what was known on signing
+        day, what the model predicted, and what happened afterwards.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= METHODOLOGY ================= -->
+<section id="methods">
+  <div class="wrap">
+    <div class="eyebrow">Methodology</div>
+    <h2 class="sec">How to check this</h2>
+
+    <div class="cards">
+      <div class="card">
+        <h3>The data</h3>
+        <ul>
+          <li>USAspending.gov Award Data Archive, file D1</li>
+          <li>Department of Veterans Affairs, fiscal 2017 to 2019</li>
+          <li>242,775 usable contracts after rebuilding</li>
+          <li>Agriculture run separately: 77,699 contracts</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>The experiment</h3>
+        <ul>
+          <li>Train on fiscal 2017, test on fiscal 2018</li>
+          <li>Split by date, never at random</li>
+          <li>Nine features, all from the original award row</li>
+          <li>Measured by growth found in the top 200, not by accuracy</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Why not accuracy</h3>
+        <ul>
+          <li>Under 4% of contracts grow at all</li>
+          <li>Answering "no growth" every time scores 96%</li>
+          <li>That model would be useless to a reviewer</li>
+          <li>So the measure is dollars found under a fixed reading budget</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Guarding against leakage</h3>
+        <ul>
+          <li>Features read only the base award row</li>
+          <li>Columns rewritten by later changes are excluded</li>
+          <li>Eleven automated checks run over the built tables</li>
+          <li>The build fails if any check fails</li>
+        </ul>
+      </div>
     </div>
 
-    <p class="footnote">
-      <b>Reading this table.</b> The purple column is a guess the model made before anything
-      happened. It is an estimate, not a finding, and not an accusation against anyone.
-      The two red columns are the public record of what the contract actually cost.
-      <b>Money found so far</b> adds up the real extra cost as you read down from the top, so
-      you can see what a reviewer would have found by stopping at any point.
-    </p>
-
-    <div class="pager">
-      <button id="prev">Previous</button>
-      <button id="next">Next</button>
-      <span id="pageinfo"></span>
+    <div class="limits">
+      <h3>What this does not show</h3>
+      <ul>
+        <li><b>Growth is not wrongdoing.</b> Contracts grow for ordinary reasons. A
+        high rank means worth a look, nothing more.</li>
+        <li><b>Nothing here is money saved.</b> Every figure is spending that already
+        happened in a year that is over.</li>
+        <li><b>The improvement is not established at the 95% level.</b> Resampling the
+        test year puts the gap against the baseline somewhere between about −$6M and
+        +$31M. That range crosses zero.</li>
+        <li><b>Runs are not bit-identical.</b> The pipeline, the seeds and every run
+        are recorded, so the work can be repeated — but two runs give slightly
+        different trees, so the result is reported as a range across five runs rather
+        than as one number. The cause is most likely multi-threaded training, which
+        has not yet been tested directly.</li>
+        <li><b>The second agency was run once.</b> Treat it as a lead, not a
+        general claim.</li>
+        <li><b>One agency, one year.</b> Nothing here says how the model behaves
+        today.</li>
+      </ul>
     </div>
-  </section>
+  </div>
+</section>
 
-  <aside class="panel-right" id="detail">
-    <div class="empty">Pick a contract from the list to see it in full.</div>
-  </aside>
 </main>
 
+<footer class="site">
+  <div class="wrap">
+    <b>Project X</b> — predicting federal contract cost growth.<br>
+    CMSI 694 graduate capstone · Jay Panchal · Loyola Marymount University, Fall 2026
+    <div class="links">
+      <a href="https://github.com/httpjay/cmsi694_fall26_jaypanchal_projectX">Source code</a>
+      <a href="https://github.com/httpjay/cmsi694_fall26_jaypanchal_projectX#readme">Full research write-up</a>
+      <a href="https://github.com/httpjay/cmsi694_fall26_jaypanchal_projectX/blob/main/SCIENTIFIC_INTEGRITY_AUDIT.md">Data integrity audit</a>
+    </div>
+  </div>
+</footer>
+
 <script>
+/* ===================================================================
+   Every call below goes to the same endpoints with the same query
+   parameters as before. The shareable copy of this page works by
+   intercepting exactly these calls and answering from baked-in data,
+   so a change here silently breaks the shared link.
+   =================================================================== */
+
 const money = n => {
   if (n === null || n === undefined) return "—";
   const a = Math.abs(n);
-  if (a >= 1e9) return (n/1e9).toFixed(2) + " billion";
-  if (a >= 1e6) return (n/1e6).toFixed(1) + " million";
-  if (a >= 1e3) return (n/1e3).toFixed(0) + ",000";
-  return n.toFixed(0);
+  if (a >= 1e9) return (a/1e9).toFixed(2) + " billion";
+  if (a >= 1e6) return (a/1e6).toFixed(1) + " million";
+  if (a >= 1e3) return (a/1e3).toFixed(0) + ",000";
+  return a.toFixed(0);
 };
-const dollars = n => (n < 0 ? "-$" : "$") + money(Math.abs(n));
+const dollars = n => (n < 0 ? "−$" : "$") + money(n);
 
-// compact form for inside table cells, where long words do not fit
 const moneyShort = n => {
   if (n === null || n === undefined) return "—";
-  const a = Math.abs(n);
-  const sign = n < 0 ? "-$" : "$";
+  const a = Math.abs(n), sign = n < 0 ? "−$" : "$";
   if (a >= 1e9) return sign + (a/1e9).toFixed(2) + "B";
   if (a >= 1e6) return sign + (a/1e6).toFixed(2) + "M";
   if (a >= 1e3) return sign + (a/1e3).toFixed(0) + "k";
   return sign + a.toFixed(0);
 };
 
-// dates arrive as timestamps; nobody wants to read "2017-07-19T00:00:00"
 const niceDate = s => {
   if (!s) return "—";
   const d = new Date(s);
@@ -307,97 +782,118 @@ const niceDate = s => {
     { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 };
 
-let offset = 0, limit = 50, total = 0, selected = null;
+// A contract key is 40-odd characters. Full length belongs in the detail
+// panel, not in a cell a reviewer is scanning down.
+const shortKey = k => !k ? "" : (k.length > 22 ? k.slice(0, 10) + "…" + k.slice(-8) : k);
 
-// How far down the list the reviewer says they can read. The slider sets it;
-// the table, the curve marker and the sentence under it all follow this one
-// number, so the page never shows two different list lengths at once.
+let offset = 0, limit = 15, total = 0, selected = null;
+
+// How far down the list the reviewer says they can read. One number drives
+// the table, the chart marker and the simulator, so the page can never show
+// two different list lengths at once.
 let CAP_K = 200;
+let SUMMARY = null;
 
+// ---------------------------------------------------------------
+// Headline numbers
+// ---------------------------------------------------------------
 async function loadStats() {
-  const s = await (await fetch("/api/summary?top_k=200")).json();
+  const s = SUMMARY = await (await fetch("/api/summary?top_k=200")).json();
 
-  document.getElementById("nContracts").textContent = s.test_contracts.toLocaleString();
-
-  const widest = Math.max(s.watchlist_captured, s.baseline_captured, s.ceiling) || 1;
-  const bar = v => Math.max(1, Math.round(v / widest * 100));
-
-  const claim = (cls, sentence, amount, note) => `
-    <div class="claim ${cls}">
-      <div>${sentence}</div>
-      <div class="amount mono">${dollars(amount)}</div>
-      <div><div class="track"><i style="width:${bar(amount)}%"></i></div>
-           <div class="sub" style="margin-top:3px">${note}</div></div>
-    </div>`;
-
-  document.getElementById("claims").innerHTML =
-    claim("best",
-      "Reviewing the top 200 <b>on this list</b> would have found",
-      s.watchlist_captured,
-      `${s.watchlist_grew} of the 200 grew`) +
-    claim("",
-      "Reviewing the 200 <b>biggest contracts</b> instead would have found",
-      s.baseline_captured,
-      "the obvious way to pick 200") +
-    claim("",
-      "Reviewing the 200 that <b>actually grew the most</b> would have found",
-      s.ceiling,
-      "only possible knowing the future");
+  const nc = document.getElementById("nContracts");
+  if (nc) nc.textContent = s.test_contracts.toLocaleString();
 
   const lift = s.watchlist_captured - s.baseline_captured;
   const liftPct = s.baseline_captured ? (lift / s.baseline_captured * 100) : 0;
+
+  // Every metric says what it means. A number with no sentence under it is
+  // decoration, and decoration is how a reader ends up misreading a result.
+  document.getElementById("metrics").innerHTML = `
+    <div class="metric">
+      <div class="v">${s.test_contracts.toLocaleString()}</div>
+      <div class="k">Contracts in the test year</div>
+      <div class="d">Signed at one agency between October 2017 and September 2018.</div>
+    </div>
+    <div class="metric">
+      <div class="v">200</div>
+      <div class="k">Contracts on the short list</div>
+      <div class="d">What one reviewer might realistically get through.</div>
+    </div>
+    <div class="metric lead">
+      <div class="v">${dollars(s.watchlist_captured)}</div>
+      <div class="k">Growth those 200 would have found</div>
+      <div class="d">Cost growth that really happened, in contracts this list
+      ranked at the top. One training run.</div>
+    </div>
+    <div class="metric">
+      <div class="v">${liftPct >= 0 ? "+" : "−"}${Math.abs(liftPct).toFixed(0)}%</div>
+      <div class="k">Compared with reading the biggest first</div>
+      <div class="d">The obvious way to choose 200 would have found
+      ${dollars(s.baseline_captured)}.</div>
+    </div>`;
+
+  const widest = Math.max(s.watchlist_captured, s.baseline_captured, s.ceiling) || 1;
+  const row = (cls, name, sub, amount) => `
+    <div class="crow ${cls}">
+      <div class="top">
+        <div class="name">${name}<small>${sub}</small></div>
+        <div class="val">${dollars(amount)}</div>
+      </div>
+      <div class="track"><i style="width:${Math.max(1, Math.round(amount/widest*100))}%"></i></div>
+    </div>`;
+
+  document.getElementById("compare").innerHTML =
+    row("", "The 200 biggest contracts",
+        "What an agency would most likely do today", s.baseline_captured) +
+    row("model", "The top 200 on this list",
+        `Project X · ${s.watchlist_grew} of the 200 did grow`, s.watchlist_captured) +
+    row("limit", "The 200 that actually grew most",
+        "Only possible knowing the future — a limit, not a method", s.ceiling);
+
   const reached = s.ceiling ? (s.watchlist_captured / s.ceiling * 100) : 0;
 
-  // Training is not repeatable, so the figure above is one run. Saying so
-  // here matters: the README is explicit that a single number from this
-  // pipeline should not be quoted, and the page should not quote one either.
-  // Stated in dollars, not as a percentage over the baseline. The range is
-  // measured once and saved; the baseline is read live. Dividing one by the
-  // other would print nonsense any time the two came from different runs.
+  // On wording: individual runs are not bit-identical, which is a narrower
+  // claim than "not repeatable" and the only one the evidence supports. The
+  // range is measured once and stored; the baseline is read live, so the two
+  // are never divided by one another.
   let caveat = "";
   if (s.seed_range) {
-    caveat = ` <span class="caveat">This is one training run. Training is not
-      repeatable, so the figure moves: across ${s.seed_range.runs} runs on the
-      same data the top 200 captured between
-      <b>${dollars(s.seed_range.low)}</b> and
-      <b>${dollars(s.seed_range.high)}</b>. Treat that range as the result
-      rather than any single number here.</span>`;
+    caveat = `<span class="caveat">The figure above comes from one training run.
+      Training uses every processor thread, and the order those threads finish in
+      is not fixed, so two runs of the same code give slightly different trees.
+      Across <b>${s.seed_range.runs} runs</b> on the same data the top 200 found
+      between <b>${dollars(s.seed_range.low)}</b> and
+      <b>${dollars(s.seed_range.high)}</b>. That range is the result — not any
+      single number on this page.</span>`;
   }
 
   document.getElementById("verdict").innerHTML =
-    `On this run the list finds <b>${dollars(lift)} more</b> than simply picking the
-     biggest contracts — about <b>${liftPct.toFixed(0)}% better</b>, reaching
-     <b>${reached.toFixed(0)}%</b> of what the third line shows. Nobody can beat that
-     third line, because it would mean knowing the future.${caveat}`;
+    `Reading the same number of contracts, this list found
+     <b>${dollars(lift)} more</b> growth than picking the biggest ones —
+     about <b>${liftPct.toFixed(0)}% better</b>, and <b>${reached.toFixed(0)}%</b>
+     of the most that any 200 contracts could have found.${caveat}`;
 }
 
 // ---------------------------------------------------------------
-// The capture curve, drawn as plain SVG so the page stays one file
-// with nothing to download.
+// The capture curve, plain SVG so the page stays one file
 // ---------------------------------------------------------------
-// Kept after the fetch so the slider can redraw at a new list length without
-// asking the server again - the curve already holds every k from 1 to 500.
 let CURVE = null;
 
 async function loadCurve() {
-  // 500, not 1000. The two lines converge past about 800 contracts, so the
-  // right-hand third of a wider chart is dead space that reads as "no
-  // advantage" - and this is a top-200 watchlist, not a way to rank all
-  // 109,000. Showing less makes the part that matters twice as large.
+  // 500, not 1000: the lines converge past about 800, so a wider chart spends
+  // its right-hand third on dead space that reads as "no advantage".
   CURVE = await (await fetch("/api/curve?n=500")).json();
   if (!CURVE.model.length) {
-    document.getElementById("curve").remove();
-    document.querySelector(".explorer")?.remove();
+    document.getElementById("curve")?.remove();
+    document.querySelector(".sim")?.remove();
     return;
   }
   drawCurve(200);
-  wireExplorer();
+  wireSimulator();
 }
 
-// Draw the three curves, with the "stop here" marker at K contracts.
 function drawCurve(K) {
-  const d = CURVE;
-  const svg = document.getElementById("curve");
+  const d = CURVE, svg = document.getElementById("curve");
   if (!svg || !d) return;
 
   const W = 470, H = 300, L = 54, R = 14, T = 18, B = 46;
@@ -412,10 +908,9 @@ function drawCurve(K) {
   const line = pts => pts.map((p, i) => (i ? "L" : "M") +
                         X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ");
 
-  // the band between the model and the baseline: forwards along one, back along the other
   const n = Math.min(d.model.length, d.baseline.length);
   const gain = line(d.model.slice(0, n)) + " " +
-    d.baseline.slice(0, n).reverse()
+    d.baseline.slice(0, n).slice().reverse()
       .map(p => "L" + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(" ") + " Z";
 
   const el = (tag, attrs, text) => {
@@ -427,8 +922,8 @@ function drawCurve(K) {
 
   const parts = [];
 
-  // Grid lines on round numbers. Dividing the maximum into four gives ticks
-  // like $327M and $245M, which nobody reads as a scale.
+  // Ticks on round numbers. Dividing the maximum into four gives $327M and
+  // $245M, which nobody reads as a scale.
   const niceStep = span => {
     const raw = span / 4;
     const mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -441,30 +936,24 @@ function drawCurve(K) {
     parts.push(el("text", { x: L - 7, y: y + 3, "text-anchor": "end", class: "ax-text" },
                   "$" + Math.round(v / 1e6) + "M"));
   }
-
-  // the contracts-checked scale
   const xStep = niceStep(maxX * 4 / 5);
   for (let k = 0; k <= maxX; k += xStep) {
-    parts.push(el("text", { x: X(k), y: T + ph + 16, "text-anchor": "middle", class: "ax-text" },
-                  Math.round(k).toLocaleString()));
+    parts.push(el("text", { x: X(k), y: T + ph + 16, "text-anchor": "middle",
+                            class: "ax-text" }, Math.round(k).toLocaleString()));
   }
-  parts.push(el("text", { x: L + pw / 2, y: H - 8, "text-anchor": "middle", class: "ax-text" },
-                "contracts checked, reading from the top of the list"));
+  parts.push(el("text", { x: L + pw / 2, y: H - 8, "text-anchor": "middle",
+                          class: "ax-text" }, "contracts read, from the top of the list"));
 
   parts.push(el("path", { d: gain, class: "gain-area" }));
   parts.push(el("path", { d: line(d.ceiling),  class: "ln-ceiling" }));
   parts.push(el("path", { d: line(d.baseline), class: "ln-baseline" }));
   parts.push(el("path", { d: line(d.model),    class: "ln-model" }));
 
-  // Mark the watchlist size and spell the gap out in dollars. The best-possible
-  // line is so far above the other two that the gap between them is small on
-  // screen whatever scale is used, so it gets written down rather than left to
-  // the eye.
   const at = (pts, k) => { const p = pts.find(q => q[0] === k); return p ? p[1] : null; };
   const mv = at(d.model, K), bv = at(d.baseline, K);
 
-  // With the marker draggable it can sit at the right-hand end, where a label
-  // drawn rightwards runs off the chart. Near the edge, write it leftwards.
+  // The marker is draggable, so near the right-hand end a label drawn
+  // rightwards runs off the chart. There, write it leftwards.
   const nearEdge = X(K) > L + pw - 64;
   const side = (x, gap) => x + (nearEdge ? -gap : gap);
   const anchor = nearEdge ? "end" : "start";
@@ -487,7 +976,8 @@ function drawCurve(K) {
       (diff >= 0 ? "+" : "−") + "$" + (Math.abs(diff) / 1e6).toFixed(1) + "M here"));
   }
 
-  // Labels at the right-hand end of each line, nudged apart when they collide.
+  // Direct labels at the right end of each line, nudged apart on collision,
+  // so identity never depends on colour alone.
   const tags = [
     { pts: d.ceiling,  cls: "key-text",   label: "best possible" },
     { pts: d.model,    cls: "key-text b", label: "this list" },
@@ -498,8 +988,6 @@ function drawCurve(K) {
   for (let i = 1; i < tags.length; i++) {
     if (tags[i].y - tags[i - 1].y < 16) tags[i].y = tags[i - 1].y + 16;
   }
-  // A halo in the page colour, painted behind the glyphs, so a label sitting
-  // on top of a line is still readable.
   tags.forEach(t => parts.push(el("text", {
     x: t.x, y: Math.min(t.y, T + ph - 2), "text-anchor": "end", class: t.cls,
     stroke: "var(--surface)", "stroke-width": 3.5, "stroke-linejoin": "round",
@@ -509,17 +997,20 @@ function drawCurve(K) {
   svg.replaceChildren(...parts);
 }
 
-// SCRUM-34. A ranking answers "which contracts?". A reviewer's actual question
-// is "I have this many hours - what do they buy?". The curve already holds the
-// answer at every list length; this just lets someone ask it.
-function wireExplorer() {
+// ---------------------------------------------------------------
+// Review budget simulator
+// ---------------------------------------------------------------
+// A ranking answers "which contracts?". A reviewer's real question is
+// "I have this many hours — what do they buy?". The curve already holds the
+// answer at every list length; this lets someone ask it.
+function wireSimulator() {
   const slider = document.getElementById("howmany");
   const out    = document.getElementById("howmanyOut");
-  const say    = document.getElementById("explorerSay");
-  if (!slider || !out || !say || !CURVE) return;
+  const cells  = document.getElementById("simOut");
+  const say    = document.getElementById("simSay");
+  if (!slider || !out || !cells || !say || !CURVE) return;
 
   const at = (pts, k) => { const p = pts.find(q => q[0] === k); return p ? p[1] : null; };
-
   let tableTimer = null;
 
   const update = (initial) => {
@@ -528,46 +1019,74 @@ function wireExplorer() {
     out.textContent = K.toLocaleString() + " contracts";
     drawCurve(K);
 
-    // The curve and the sentence redraw from data the page already holds, so
-    // they keep up with the drag. The table has to ask the server, so it waits
-    // until the drag stops - otherwise one drag fires a hundred queries.
+    // The chart and the figures redraw from data the page already holds, so
+    // they keep up with the drag. The table needs the server, so it waits for
+    // the drag to stop — otherwise one drag fires a hundred queries.
     if (!initial) {
       clearTimeout(tableTimer);
       tableTimer = setTimeout(() => { offset = 0; loadRows(); }, 250);
     }
 
     const m = at(CURVE.model, K), b = at(CURVE.baseline, K), c = at(CURVE.ceiling, K);
-    if (m === null || b === null) { say.textContent = ""; return; }
+    if (m === null || b === null) { cells.innerHTML = ""; say.textContent = ""; return; }
 
     const diff = m - b;
-    // Against the ceiling at the SAME K, not the whole year: the honest question
-    // is how much of what those K slots could have found this list actually finds.
+    const totalContracts = SUMMARY ? SUMMARY.test_contracts : null;
+    const pctOfAll = totalContracts ? (K / totalContracts * 100) : null;
+    // Against the ceiling at the SAME K, not the whole year: the honest
+    // question is how much of what those K slots could have found this list did.
     const share = c > 0 ? Math.round((m / c) * 100) : 0;
 
+    cells.innerHTML = `
+      <div class="simcell lead">
+        <div class="v">${moneyShort(m)}</div>
+        <div class="k">Growth found using this list</div>
+      </div>
+      <div class="simcell">
+        <div class="v">${moneyShort(b)}</div>
+        <div class="k">Growth found reading the biggest ${K.toLocaleString()} instead</div>
+      </div>
+      <div class="simcell">
+        <div class="v">${diff >= 0 ? "+" : "−"}${moneyShort(Math.abs(diff)).replace("−","")}</div>
+        <div class="k">${diff >= 0 ? "More found by using this list"
+                                   : "Less found — the list is behind here"}</div>
+      </div>
+      <div class="simcell">
+        <div class="v">${pctOfAll === null ? "—" : pctOfAll.toFixed(2) + "%"}</div>
+        <div class="k">Share of the year's contracts actually read</div>
+      </div>`;
+
     say.innerHTML =
-      `Reading the top <b>${K.toLocaleString()}</b> on this list would have found ` +
-      `<span class="hi">${moneyShort(m)}</span>. Checking the ` +
-      `${K.toLocaleString()} biggest awards instead would have found ` +
-      `<b>${moneyShort(b)}</b>` +
-      (diff >= 0
-        ? ` — <span class="hi">${moneyShort(diff)} less</span>.`
-        : ` — <span class="hi">${moneyShort(-diff)} more</span>, so the list is behind here.`) +
-      ` This list reaches <b>${share}%</b> of the most those ${K.toLocaleString()} ` +
-      `slots could possibly have found.`;
+      `Reading <b>${K.toLocaleString()}</b> contracts gets to <b>${share}%</b> of the
+       most that any ${K.toLocaleString()} contracts could have found. Every figure
+       here is growth that already happened — none of it is money saved or recovered.`;
   };
 
   slider.addEventListener("input", () => update(false));
-  update(true);   // true: draw the first state without re-fetching rows the page already loaded
+  update(true);   // first draw, without re-fetching rows the page already has
 }
 
+// ---------------------------------------------------------------
+// Filters and the table
+// ---------------------------------------------------------------
 async function loadFilters() {
   const f = await (await fetch("/api/filters")).json();
   const sel = document.getElementById("competed");
   f.extent_competed.forEach(v => {
     const o = document.createElement("option");
-    o.value = v; o.textContent = v.length > 34 ? v.slice(0,32) + "…" : v;
+    o.value = v; o.textContent = v.length > 34 ? v.slice(0, 32) + "…" : v;
     sel.appendChild(o);
   });
+}
+
+// Zero, negative and positive are three different outcomes and were
+// previously shown as two. COALESCE in the SQL means this value is never
+// missing, so "no growth recorded" is always a real zero.
+function observedCell(v) {
+  if (v === null || v === undefined) return `<span class="muted">—</span>`;
+  if (v > 0) return moneyShort(v);
+  if (v < 0) return `<span class="deob">${moneyShort(v)} taken back</span>`;
+  return `<span class="muted">No growth recorded</span>`;
 }
 
 async function loadRows() {
@@ -585,32 +1104,41 @@ async function loadRows() {
   total = data.total;
 
   document.getElementById("tbody").innerHTML = data.rows.map(r => `
-    <tr data-key="${r.contract_award_unique_key}" class="${selected===r.contract_award_unique_key?'selected':''}">
+    <tr data-key="${r.contract_award_unique_key}" tabindex="0"
+        class="${selected === r.contract_award_unique_key ? 'selected' : ''}">
       <td class="rank mono">${r.rank}</td>
       <td class="who">
         <div class="company${r.recipient_name ? '' : ' unknown'}">${r.recipient_name || "company not recorded"}</div>
-        <div class="key mono">${r.contract_award_unique_key}</div>
-        ${r.n_siblings_on_list > 0 ? `<div class="siblings">+${r.n_siblings_on_list} more order${r.n_siblings_on_list > 1 ? "s" : ""} on this list under the same agreement</div>` : ""}
+        <div class="key-short mono">${shortKey(r.contract_award_unique_key)}</div>
+        ${r.n_siblings_on_list > 0
+          ? `<div class="siblings">+${r.n_siblings_on_list} more from the same agreement</div>`
+          : ""}
       </td>
       <td class="num mono">${moneyShort(r.original_award)}</td>
-      <td class="num mono guess">${moneyShort(r.predicted_dollars)}</td>
-      <td class="num mono actual ${r.target_grew ? 'grew' : 'nogrew'}">
-        ${r.target_grew ? moneyShort(r.target_dollars) : "none"}
-      </td>
-      <td class="num mono actual running">${moneyShort(r.running_total)}</td>
-    </tr>`).join("") || `<tr><td colspan="6" class="empty">Nothing matches those filters.</td></tr>`;
+      <td class="num mono pred">${moneyShort(r.predicted_dollars)}</td>
+      <td class="num mono">${observedCell(r.target_dollars)}</td>
+      <td class="num mono">${moneyShort(r.running_total)}</td>
+    </tr>`).join("")
+    || `<tr><td colspan="6" class="empty">No contract matches those filters. Try widening the contract size, or clearing the search box.</td></tr>`;
 
-  document.querySelectorAll("#tbody tr[data-key]").forEach(tr =>
-    tr.addEventListener("click", () => showDetail(tr.dataset.key)));
+  document.querySelectorAll("#tbody tr[data-key]").forEach(tr => {
+    const open = () => showDetail(tr.dataset.key);
+    tr.addEventListener("click", open);
+    tr.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+    });
+  });
 
   document.getElementById("pageinfo").textContent =
-    total ? `Showing ${offset+1}–${Math.min(offset+limit,total)} of ${total}` : "";
+    total ? `Showing ${offset + 1}–${Math.min(offset + limit, total)} of ${total.toLocaleString()}`
+          : "";
   document.getElementById("prev").disabled = offset === 0;
   document.getElementById("next").disabled = offset + limit >= total;
 }
 
-// Why this contract is where it is. The numbers come from the model itself,
-// so two contracts give two different answers rather than the same sentence.
+// ---------------------------------------------------------------
+// One contract
+// ---------------------------------------------------------------
 function reasonsHtml(raw) {
   if (!raw) return "";
   let reasons;
@@ -619,26 +1147,26 @@ function reasonsHtml(raw) {
   if (!Array.isArray(reasons) || !reasons.length) return "";
 
   const phrase = (r, i) => {
-    const dir = r.direction === "up" ? "pushed it up" : "pulled it down";
-    const rank = i === 0 ? "the biggest single factor" : "";
+    const dir = r.direction === "up" ? "pushed it up the list" : "pulled it down";
     const share = `about ${Math.round(r.share)}% of everything that moved this contract`;
-    return rank ? `${dir} — ${rank}, ${share}` : `${dir} — ${share}`;
+    return i === 0 ? `${dir} — the biggest single factor, ${share}` : `${dir} — ${share}`;
   };
 
   return `
-    <div class="section-label guess">Why this one is near the top</div>
-    <ul class="reasons">
-      ${reasons.map((r, i) => `
-        <li class="${r.direction}">
-          <div class="r-what"><b>${r.label}:</b> ${r.value}</div>
-          <div class="r-eff">${phrase(r, i)}</div>
-        </li>`).join("")}
-    </ul>
-    <p class="plainnote">
-      These are the three things that moved this contract's estimate the most,
-      measured from the model itself rather than written by hand. They explain
-      the ranking, not the contract — none of them is a sign that anything is wrong.
-    </p>`;
+    <div class="band pred" style="margin-top:12px">
+      <div class="band-title">Why this one is ranked here</div>
+      <ul class="reasons">
+        ${reasons.map((r, i) => `
+          <li class="${r.direction}">
+            <div class="r-what"><b>${r.label}:</b> ${r.value}</div>
+            <div class="r-eff">${phrase(r, i)}</div>
+          </li>`).join("")}
+      </ul>
+      <p class="plainnote">These are the three things that moved this contract's
+      estimate the most, measured from the model itself rather than written by hand.
+      They explain the ranking, not the contract, and none of them is a sign that
+      anything is wrong.</p>
+    </div>`;
 }
 
 async function showDetail(key) {
@@ -649,70 +1177,85 @@ async function showDetail(key) {
   const d = await (await fetch("/api/contract/" + encodeURIComponent(key))).json();
   const c = d.contract;
   const ind = d.similar_by_industry, dur = d.similar_by_duration;
+  const g = c.target_dollars;
 
-  const outcome = c.target_grew
-    ? `In the end this contract <b>did</b> cost more — ${dollars(c.target_dollars)} was added
-       in its first 12 months.`
-    : `In the end this contract <b>did not</b> cost more in its first 12 months.`;
+  const outcome =
+    g > 0  ? `This contract <b>did</b> cost more. ${dollars(g)} of unplanned work was
+              added in its first twelve months.`
+  : g < 0  ? `This contract ended up <b>smaller</b>. ${dollars(Math.abs(g))} was taken
+              back off it in its first twelve months.`
+           : `<b>No unplanned growth was recorded</b> for this contract in its first
+              twelve months. That is a measured zero, not missing data.`;
 
-  // The classifier's probability needs saying in words, or it means nothing.
   const inHundred = Math.max(1, Math.round((c.predicted_chance ?? 0) * 100));
 
   document.getElementById("detail").innerHTML = `
     <div class="detail">
-      <h2>${c.recipient_name || "Company not recorded"}</h2>
-      <div class="sub" style="margin-bottom:8px">Number ${c.rank} on the list</div>
+      <h3>${c.recipient_name || "Company not recorded"}</h3>
+      <div class="who-sub">Number ${c.rank} on the list</div>
       <div class="key-full mono">${c.contract_award_unique_key}</div>
 
-      <div class="callout">${outcome}</div>
+      <div class="band known">
+        <div class="band-title">What was known on signing day</div>
+        <dl style="margin:0">
+          <div class="kv"><dt>Date signed</dt><dd>${niceDate(c.award_date)}</dd></div>
+          <div class="kv"><dt>Signed for</dt><dd class="mono">${dollars(c.original_award)}</dd></div>
+          <div class="kv"><dt>Planned to run for</dt><dd class="mono">${c.planned_duration_days ?? "—"} days</dd></div>
+          <div class="kv"><dt>Kind of competition</dt><dd>${c.extent_competed ?? "—"}</dd></div>
+          <div class="kv"><dt>How the price is set</dt><dd>${c.contract_pricing_type ?? "—"}</dd></div>
+          <div class="kv"><dt>Industry code</dt><dd class="mono">${c.naics_code ?? "—"}</dd></div>
+          <div class="kv"><dt>What is being bought</dt><dd class="mono">${c.product_service_code ?? "—"}</dd></div>
+          <div class="kv"><dt>Under a larger agreement</dt><dd>${c.under_umbrella ? "Yes" : "No"}</dd></div>
+          ${c.n_siblings_on_list > 0
+            ? `<div class="kv"><dt>Other orders from it on this list</dt><dd class="mono">${c.n_siblings_on_list}</dd></div>`
+            : ""}
+        </dl>
+        <p class="plainnote">These nine details are everything the model saw. Nothing
+        recorded after signing day was available to it.</p>
+      </div>
 
-      <div class="section-label">What was known on signing day</div>
-      <dl style="margin:0">
-        <div class="kv"><dt>Date signed</dt><dd>${niceDate(c.award_date)}</dd></div>
-        <div class="kv"><dt>Signed for</dt><dd class="mono">${dollars(c.original_award)}</dd></div>
-        <div class="kv"><dt>Planned to run for</dt><dd class="mono">${c.planned_duration_days ?? "—"} days</dd></div>
-        <div class="kv"><dt>Kind of competition</dt><dd>${c.extent_competed ?? "—"}</dd></div>
-        <div class="kv"><dt>How the price is set</dt><dd>${c.contract_pricing_type ?? "—"}</dd></div>
-        <div class="kv"><dt>Industry code</dt><dd class="mono">${c.naics_code ?? "—"}</dd></div>
-        <div class="kv"><dt>What is being bought</dt><dd class="mono">${c.product_service_code ?? "—"}</dd></div>
-        <div class="kv"><dt>Sits under a larger agreement</dt><dd>${c.under_umbrella ? "Yes" : "No"}</dd></div>
-        ${c.n_siblings_on_list > 0 ? `<div class="kv"><dt>Other orders from the same agreement on this list</dt><dd class="mono">${c.n_siblings_on_list}</dd></div>` : ""}
-      </dl>
-
-      <div class="section-label guess">What the model guessed — an estimate, not a finding</div>
-      <dl style="margin:0">
-        <div class="kv"><dt>Extra cost expected</dt><dd class="mono">${dollars(c.predicted_dollars)}</dd></div>
-        <div class="kv"><dt>Chance of costing more</dt><dd class="mono">${((c.predicted_chance ?? 0)*100).toFixed(1)}%</dd></div>
-      </dl>
-      <p class="plainnote">
-        That chance means: out of 100 contracts that looked like this one on signing day,
-        the model expects about ${inHundred} to end up costing more. It says nothing about
-        this contract being handled badly.
-      </p>
+      <div class="band pred">
+        <div class="band-title">What the model predicted, on signing day</div>
+        <dl style="margin:0">
+          <div class="kv"><dt>Predicted additional cost</dt><dd class="mono">${dollars(c.predicted_dollars)}</dd></div>
+          <div class="kv"><dt>Predicted chance of growing</dt><dd class="mono">${((c.predicted_chance ?? 0)*100).toFixed(1)}%</dd></div>
+        </dl>
+        <p class="plainnote">That chance means: of 100 contracts that looked like this
+        one on signing day, the model expects about ${inHundred} to cost more later.
+        It is an estimate, not a finding, and it says nothing about how this contract
+        was handled.</p>
+      </div>
 
       ${reasonsHtml(c.explanation)}
 
-      <div class="section-label">How contracts like this one behaved in the past</div>
-      <dl style="margin:0">
-        <div class="kv">
-          <dt>Same industry and kind of competition</dt>
-          <dd class="mono">${ind.contracts ? `${ind.pct_grew}% of ${ind.contracts.toLocaleString()}` : "too few to say"}</dd>
-        </div>
-        <div class="kv">
-          <dt>Planned to run about as long</dt>
-          <dd class="mono">${dur.contracts ? `${dur.pct_grew}% of ${dur.contracts.toLocaleString()}` : "too few to say"}</dd>
-        </div>
-      </dl>
-      <p class="plainnote">
-        These come from the earlier year only, so they are things that could have been
-        known before this contract was signed.
-      </p>
+      <div class="band after">
+        <div class="band-title">What actually happened afterwards</div>
+        <p style="margin:0;font-size:13.5px">${outcome}</p>
+        <p class="plainnote">This is the real outcome, used to score the model. It was
+        not available when the prediction was made.</p>
+      </div>
+
+      <div class="band known">
+        <div class="band-title">How similar contracts behaved earlier</div>
+        <dl style="margin:0">
+          <div class="kv">
+            <dt>Same industry and competition</dt>
+            <dd class="mono">${ind.contracts ? `${ind.pct_grew}% of ${ind.contracts.toLocaleString()} grew` : "too few to say"}</dd>
+          </div>
+          <div class="kv">
+            <dt>Planned to run about as long</dt>
+            <dd class="mono">${dur.contracts ? `${dur.pct_grew}% of ${dur.contracts.toLocaleString()} grew` : "too few to say"}</dd>
+          </div>
+        </dl>
+        <p class="plainnote">From the earlier year only, so these could have been known
+        before this contract was signed.</p>
+      </div>
     </div>`;
 }
 
 document.getElementById("prev").onclick = () => { offset = Math.max(0, offset - limit); loadRows(); };
 document.getElementById("next").onclick = () => { offset += limit; loadRows(); };
-["search","competed","minAward"].forEach(id =>
+["search", "competed", "minAward"].forEach(id =>
   document.getElementById(id).addEventListener("input", () => { offset = 0; loadRows(); }));
 
 loadStats(); loadCurve(); loadFilters(); loadRows();
