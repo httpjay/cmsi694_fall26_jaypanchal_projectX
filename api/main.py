@@ -49,17 +49,56 @@ SEEDS_CSV = os.path.join(HERE, "..", "scrum27_seeds.csv")
 
 
 def seed_range():
-    """Lowest and highest top-200 capture for the watchlist model, or None."""
+    """Per-run top-200 capture for the watchlist model, or None.
+
+    The page used to receive only the lowest and highest, which left it showing
+    a range with nothing inside it. Sending every run lets the page plot them
+    and say which one the watchlist itself was built from.
+    """
     try:
         with open(SEEDS_CSV, newline="") as f:
             rows_ = list(csv.DictReader(f))
         col = next(c for c in rows_[0] if c.startswith("Model C"))
-        values = [float(r[col]) for r in rows_]
+        runs = [{"seed": int(r["seed"]), "captured": float(r[col])} for r in rows_]
+        values = [r["captured"] for r in runs]
         if len(values) < 2:
             return None
-        return {"low": min(values), "high": max(values), "runs": len(values)}
+        mean = sum(values) / len(values)
+        var = sum((v - mean) ** 2 for v in values) / (len(values) - 1)
+        return {"low": min(values), "high": max(values), "runs": len(values),
+                "mean": mean, "sd": var ** 0.5, "each": runs}
     except Exception:
         # The page works without it; it just says less.
+        return None
+
+
+BOOTSTRAP_CSV = os.path.join(HERE, "..", "scrum27_bootstrap.csv")
+
+
+def bootstrap_interval():
+    """Percentile interval for the difference against the size-ordered rule.
+
+    Recomputed from the saved resamples rather than written down in the page,
+    so the two cannot drift apart. The share of resamples the ranking leads on
+    is returned alongside: an interval that crosses zero and a 92% lead are
+    both true, and quoting only one of them misrepresents the result.
+    """
+    try:
+        with open(BOOTSTRAP_CSV, newline="") as f:
+            diffs = sorted(float(r["difference"]) for r in csv.DictReader(f))
+        n = len(diffs)
+        if n < 20:
+            return None
+
+        def pct(p):
+            i = p / 100 * (n - 1)
+            lo, hi = int(i), min(int(i) + 1, n - 1)
+            return diffs[lo] + (diffs[hi] - diffs[lo]) * (i - lo)
+
+        mid = diffs[n // 2] if n % 2 else (diffs[n // 2 - 1] + diffs[n // 2]) / 2
+        return {"resamples": n, "low": pct(2.5), "high": pct(97.5), "median": mid,
+                "share_above_zero": sum(1 for d in diffs if d > 0) / n}
+    except Exception:
         return None
 
 
@@ -99,6 +138,7 @@ def summary(top_k: int = 200):
     return {
         "top_k": top_k,
         "seed_range": seed_range(),
+        "bootstrap": bootstrap_interval(),
         "test_contracts": int(test_totals["contracts"] or 0),
         "test_total_growth": float(test_totals["total_growth"] or 0),
         "watchlist_captured": float(captured["actual"] or 0),
